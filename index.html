@@ -13,13 +13,16 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--navy); color: var(--white); }
+html { scroll-behavior: smooth; }
 /* NAV */
 nav { background: var(--dark); border-bottom: 2px solid var(--teal); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1000; height: 56px; }
 .nav-logo { font-size: 18px; font-weight: 900; color: var(--teal); letter-spacing: 1px; }
 .nav-logo span { color: var(--white); }
 .nav-links { display: flex; gap: 6px; }
-.nav-links a { color: var(--mgray); text-decoration: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; transition: all 0.2s; }
-.nav-links a:hover { background: var(--navy); color: var(--teal); }
+.nav-links a { color: var(--mgray); text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid transparent; transition: all 0.2s; cursor: pointer; }
+.nav-links a:hover,
+.nav-links a:focus-visible { background: rgba(0,180,216,0.12); color: var(--teal); border-color: rgba(0,180,216,0.35); outline: none; }
+.nav-links a.active { background: var(--teal); color: var(--navy); box-shadow: 0 8px 24px rgba(0,180,216,0.25); }
 /* HERO */
 .hero { background: linear-gradient(135deg, var(--dark) 0%, var(--navy) 60%, #0D3A5C 100%); padding: 48px 40px 32px; border-bottom: 3px solid var(--teal); }
 .hero-top { display: flex; align-items: flex-start; gap: 32px; }
@@ -37,9 +40,10 @@ nav { background: var(--dark); border-bottom: 2px solid var(--teal); padding: 0 
 /* MAIN LAYOUT */
 .main { max-width: 1600px; margin: 0 auto; padding: 32px 24px; }
 /* SECTIONS */
-.section { margin-bottom: 28px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(0,180,216,0.2); }
+.section { margin-bottom: 28px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(0,180,216,0.2); scroll-margin-top: 76px; }
 .section-header { background: linear-gradient(135deg, var(--dgray), var(--dark)); padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border-bottom: 2px solid var(--teal); user-select: none; }
 .section-header:hover { background: linear-gradient(135deg, var(--navy), var(--dark)); }
+.section.focused { box-shadow: 0 0 0 2px rgba(0,180,216,0.4), 0 16px 40px rgba(0,0,0,0.25); }
 .section-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
 .section-badge { background: var(--teal); color: var(--navy); font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 20px; }
 .section-toggle { color: var(--teal); font-size: 20px; transition: transform 0.3s; }
@@ -923,9 +927,55 @@ function toggleSection(header) {
   }
 }
 
+function openSection(section) {
+  if (!section) return;
+  const header = section.querySelector('.section-header');
+  const body = section.querySelector('.section-body');
+  const toggle = section.querySelector('.section-toggle');
+  if (!body.classList.contains('open')) {
+    body.classList.add('open');
+    body.style.display = 'block';
+    toggle.classList.add('open');
+  }
+  if (header) {
+    section.classList.add('focused');
+    window.setTimeout(() => section.classList.remove('focused'), 1400);
+  }
+}
+
+function setActiveNav(sectionId) {
+  document.querySelectorAll('.nav-links a').forEach((link) => {
+    link.classList.toggle('active', link.getAttribute('href') === `#${sectionId}`);
+  });
+}
+
+function navigateToSection(sectionId, pushHash = true) {
+  const section = document.getElementById(sectionId);
+  if (!section) return;
+  openSection(section);
+  setActiveNav(sectionId);
+  if (pushHash) {
+    history.replaceState(null, '', `#${sectionId}`);
+  }
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 // Open all sections on load
 document.querySelectorAll('.section-body').forEach(b => {
   if (!b.classList.contains('open')) { b.style.display = 'none'; }
+});
+
+document.querySelectorAll('.nav-links a').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    const sectionId = link.getAttribute('href').replace('#', '');
+    event.preventDefault();
+    navigateToSection(sectionId);
+  });
+});
+
+window.addEventListener('hashchange', () => {
+  const sectionId = window.location.hash.replace('#', '');
+  if (sectionId) navigateToSection(sectionId, false);
 });
 
 // Carousel
@@ -976,6 +1026,12 @@ function updateScore() {
   document.getElementById('breakdown').innerHTML = breakdown;
 }
 updateScore();
+
+const initialSectionId = window.location.hash.replace('#', '') || 'overview';
+setActiveNav(initialSectionId);
+if (window.location.hash) {
+  navigateToSection(initialSectionId, false);
+}
 </script>
 </body>
 </html>
